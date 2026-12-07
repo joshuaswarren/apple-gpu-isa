@@ -20,3 +20,7 @@ programs and 630 G17G and G18G instruction pairs.
 ```sh
 python3 test_matmad.py
 ```
+
+## Instruction families
+
+`docs/families.md` lists 21 compute, load/store, atomic, and wait families. `test_families.py` round-trips their 391 rows on both chips.
