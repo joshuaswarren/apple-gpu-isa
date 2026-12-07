@@ -10,3 +10,13 @@ Encodings:
 |---|---|
 | AGX3C | G17G, G17S, G17C, G17D (M5 family) |
 | AGX3D | G18G (M6) |
+
+## 8x8 matrix instructions
+
+`docs/matmad8x8.md` documents `f16matmad8x8` and `f32matmad8x8` on G17G
+and G18G. `test_matmad.py` round-trips 18 matmads from 16 Apple compiler
+programs and 630 G17G and G18G instruction pairs.
+
+```sh
+python3 test_matmad.py
+```
