@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Round-trip the classic AGX (G14) disassembly corpus.
+"""Verify the classic AGX (G14) decode against the vendored corpus.
 
-Source: Mesa's pinned 555-case corpus (src/asahi/isa/test/cases.txt,
-src/asahi/isa/test/disasm.py) — hex instruction bytes paired with the
-text the Mesa AGX disassembler emits for them, on the classic AGX ISA
-that the M2 (G14) family executes. A case passes when this tree's G14
+Source: vectors/g14_cases.txt — the 555 hex-instruction + disassembly
+pairs pinned from Mesa's src/asahi/isa/test/cases.txt (the corpus Mesa's
+AGX disassembler emits for Apple compiler output on the classic AGX ISA
+the M2 (G14) family executes). A case passes when this tree's G14
 decoder reproduces Mesa's text and length exactly.
+
+This file tests the VENDORED corpus and nothing else: dependency
+checkouts on this machine cannot change what is checked, an empty or
+truncated corpus fails loudly, and the expected case count is pinned.
 
 Set AGX_G14_ISA to the directory holding Mesa's isa.py and AGX2.xml
 (the default is a mesa-1 checkout at ~/src/mesa-1/src/asahi/isa).
@@ -19,12 +23,18 @@ G14_ISA = Path(os.environ.get(
     "AGX_G14_ISA",
     Path.home() / "src/mesa-1/src/asahi/isa"))
 
-CASES = G14_ISA / "test" / "cases.txt"
+CASES = ROOT / "vectors" / "g14_cases.txt"
 DISASM = G14_ISA / "test" / "disasm.py"
 
-if not CASES.is_file() or not DISASM.is_file():
-    raise SystemExit(f"G14 corpus not found under {G14_ISA} "
-                     f"(mesa-1 src/asahi/isa)")
+EXPECTED_CASES = 555
+
+corpus = CASES.read_text().strip().split("\n")
+if len(corpus) != EXPECTED_CASES:
+    raise SystemExit(f"{CASES}: {len(corpus)} cases, expected "
+                     f"{EXPECTED_CASES} — the vendored corpus is wrong")
+
+if not DISASM.is_file():
+    raise SystemExit(f"Mesa disassembler not found under {G14_ISA}")
 
 sys.path.insert(0, str(G14_ISA))
 sys.path.insert(0, str(G14_ISA / "test"))
@@ -38,7 +48,7 @@ def g14_disasm(raw):
 def main():
     total = 0
     fail = []
-    for case in CASES.read_text().strip().split("\n"):
+    for case in corpus:
         if not case.strip():
             continue
         first = case.split(" ")[0]
@@ -52,13 +62,15 @@ def main():
             fail.append(f"{first}: length {length} != {len(lst)}")
         elif asm.strip() != ref.strip():
             fail.append(f"{first}: '{asm}' != '{ref}'")
+    if total != EXPECTED_CASES:
+        raise SystemExit(f"checked {total} of {EXPECTED_CASES} cases")
     if fail:
         for f in fail[:10]:
             print("FAIL", f)
-        raise SystemExit(f"G14 CHECK FAILED: {len(fail)} of {total} cases "
-                         "disagree with Mesa's corpus")
-    print(f"G14 CHECK OK: {total} cases decode exactly as Mesa's "
-          "AGX disassembler emits for the same bytes")
+        raise SystemExit(f"G14 DECODE CHECK FAILED: {len(fail)} of {total} "
+                         "cases disagree with the vendored corpus")
+    print(f"G14 DECODE CHECK OK: {total} cases decode exactly as the "
+          "vendored corpus records")
 
 
 main()
